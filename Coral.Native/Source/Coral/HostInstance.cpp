@@ -153,6 +153,14 @@ namespace Coral {
 			std::filesystem::path("/usr/lib/dotnet/host/fxr/"),
 			std::filesystem::path("/usr/share/dotnet/host/fxr/"),
 		};
+#elif defined(CORAL_MACOSX)
+		std::vector<std::filesystem::path> searchPaths;
+		if (const char* dotnetRoot = std::getenv("DOTNET_ROOT"))
+			searchPaths.emplace_back(std::filesystem::path(dotnetRoot) / "host/fxr/");
+		if (const char* home = std::getenv("HOME"))
+			searchPaths.emplace_back(std::filesystem::path(home) / ".dotnet/host/fxr/");
+		searchPaths.emplace_back("/usr/local/share/dotnet/host/fxr/");
+		searchPaths.emplace_back("/opt/homebrew/opt/dotnet/libexec/host/fxr/");
 #endif
 
 		for (const auto& path : searchPaths)
