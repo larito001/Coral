@@ -12,7 +12,10 @@ namespace Coral {
 	Type* TypeCache::CacheType(Type&& InType)
 	{
 		Type* type = &m_Types.Insert(std::move(InType)).second;
-		m_NameCache[type->GetFullName()] = type;
+		ScopedString fullName = type->GetFullName();
+		std::string fullNameStr = fullName;
+		if (!fullNameStr.empty())
+			m_NameCache[std::move(fullNameStr)] = type;
 		m_IDCache[type->GetTypeId()] = type;
 		return type;
 	}

@@ -1,16 +1,21 @@
 ﻿using System;
-using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
+using System.Collections.Generic;
 
 namespace Coral.Managed;
 
-public class UniqueIdList<T>
+public class UniqueIdList<T> where T : notnull
 {
-	private readonly ConcurrentDictionary<int, T> m_Objects = new();
+	private readonly object m_Lock = new();
+	private readonly Dictionary<int, T> m_IdToObject = new();
+	private readonly Dictionary<T, int> m_ObjectToId = new();
+	private int m_NextId = 1;
 
 	public bool Contains(int id)
 	{
-		return m_Objects.ContainsKey(id);
+		lock (m_Lock)
+		{
+			return m_IdToObject.ContainsKey(id);
+		}
 	}
 
 	public int Add(T? obj)
@@ -20,18 +25,35 @@ public class UniqueIdList<T>
 			throw new ArgumentNullException(nameof(obj));
 		}
 
-		int hashCode = RuntimeHelpers.GetHashCode(obj);
-		_ = m_Objects.TryAdd(hashCode, obj);
-		return hashCode;
+		lock (m_Lock)
+		{
+			if (m_ObjectToId.TryGetValue(obj, out int existingId))
+			{
+				return existingId;
+			}
+
+			int id = m_NextId++;
+			m_IdToObject.Add(id, obj);
+			m_ObjectToId.Add(obj, id);
+			return id;
+		}
 	}
 
 	public bool TryGetValue(int id, out T? obj)
 	{
-		return m_Objects.TryGetValue(id, out obj);
+		lock (m_Lock)
+		{
+			return m_IdToObject.TryGetValue(id, out obj);
+		}
 	}
 
 	public void Clear()
 	{
-		m_Objects.Clear();
+		lock (m_Lock)
+		{
+			m_IdToObject.Clear();
+			m_ObjectToId.Clear();
+			m_NextId = 1;
+		}
 	}
 }

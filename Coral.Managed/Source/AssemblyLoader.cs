@@ -196,22 +196,22 @@ public static class AssemblyLoader
 
 			Assembly? assembly = null;
 
-			using (var file = MemoryMappedFile.CreateFromFile(InAssemblyFilePath!))
+			using (var stream = new FileStream(InAssemblyFilePath!, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
 			{
-				using var stream = file.CreateViewStream();
 				assembly = alc.LoadFromStream(stream);
 			}
 
 			LogMessage($"Loading assembly '{InAssemblyFilePath}'", MessageLevel.Info);
 			var assemblyName = assembly.GetName();
 			int assemblyId = assemblyName.Name!.GetHashCode();
-			s_AssemblyCache.Add(assemblyId, assembly);
+			s_AssemblyCache[assemblyId] = assembly;
 			s_LastLoadStatus = AssemblyLoadStatus.Success;
 			return assemblyId;
 		}
 		catch (Exception ex)
 		{
-			s_AssemblyLoadErrorLookup.TryGetValue(ex.GetType(), out s_LastLoadStatus);
+			if (!s_AssemblyLoadErrorLookup.TryGetValue(ex.GetType(), out s_LastLoadStatus))
+				s_LastLoadStatus = AssemblyLoadStatus.UnknownError;
 			HandleException(ex);
 			return -1;
 		}
